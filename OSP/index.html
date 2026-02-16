@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart CPU Scheduler</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-primary-800">Smart CPU Scheduler</h1>
+            <p class="text-gray-600 mt-2">Visualize and analyze CPU scheduling algorithms</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Process Input Section -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold text-primary-700 mb-4">Process Input</h2>
+                    <form id="processForm" class="space-y-4">
+                        <div>
+                            <label for="pid" class="block text-sm font-medium text-gray-700">Process ID</label>
+                            <input type="text" id="pid" name="pid" required
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        </div>
+                        <div>
+                            <label for="arrival_time" class="block text-sm font-medium text-gray-700">Arrival Time</label>
+                            <input type="number" id="arrival_time" name="arrival_time" min="0" required
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        </div>
+                        <div>
+                            <label for="burst_time" class="block text-sm font-medium text-gray-700">Burst Time</label>
+                            <input type="number" id="burst_time" name="burst_time" min="1" required
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        </div>
+                        <div>
+                            <label for="priority" class="block text-sm font-medium text-gray-700">Priority (optional)</label>
+                            <input type="number" id="priority" name="priority" min="0"
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        </div>
+                        <div>
+                            <label for="algorithm" class="block text-sm font-medium text-gray-700">Scheduling Algorithm</label>
+                            <select id="algorithm" name="algorithm" required
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                                <option value="fcfs">First Come First Serve (FCFS)</option>
+                                <option value="sjf">Shortest Job First (SJF)</option>
+                                <option value="priority">Priority Scheduling</option>
+                                <option value="round_robin">Round Robin</option>
+                            </select>
+                        </div>
+                        <div id="quantumContainer" class="hidden">
+                            <label for="quantum" class="block text-sm font-medium text-gray-700">Time Quantum</label>
+                            <input type="number" id="quantum" name="quantum" min="1" value="2"
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
+                        </div>
+                        <div>
+                            <p id="algorithmDescription" class="text-sm text-gray-600 italic mt-2">
+                                FCFS: Processes are executed in the order they arrive.
+                            </p>
+                        </div>
+                        <div class="flex space-x-3">
+                            <button type="submit"
+                                class="flex-1 bg-primary-600 text-white py-2 px-4 rounded-md hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                Add Process
+                            </button>
+                            <button type="button" id="runScheduler"
+                                class="flex-1 bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                                Run Scheduler
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Process Table -->
+                <div class="bg-white rounded-lg shadow-md p-6 mt-6">
+                    <h2 class="text-xl font-semibold text-primary-700 mb-4">Processes</h2>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">PID</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Arrival</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Burst</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="processTableBody" class="bg-white divide-y divide-gray-200">
+                                <!-- Process rows will be added here dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gantt Chart and Metrics Section -->
+            <div class="lg:col-span-2">
+                <!-- Gantt Chart -->
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <h2 class="text-xl font-semibold text-primary-700 mb-4">Gantt Chart</h2>
+                    <div id="ganttChart" class="h-64 border border-gray-200 rounded-md overflow-hidden">
+                        <!-- Gantt chart will be rendered here -->
+                    </div>
+                </div>
+
+                <!-- Performance Metrics -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold text-primary-700 mb-4">Performance Metrics</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-gray-50 p-4 rounded-md">
+                            <h3 class="text-sm font-medium text-gray-500">CPU Utilization</h3>
+                            <p id="cpuUtilization" class="text-2xl font-bold text-primary-600">0%</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-md">
+                            <h3 class="text-sm font-medium text-gray-500">Average Waiting Time</h3>
+                            <p id="avgWaitingTime" class="text-2xl font-bold text-primary-600">0</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-md">
+                            <h3 class="text-sm font-medium text-gray-500">Average Turnaround Time</h3>
+                            <p id="avgTurnaroundTime" class="text-2xl font-bold text-primary-600">0</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-md">
+                            <h3 class="text-sm font-medium text-gray-500">Average Response Time</h3>
+                            <p id="avgResponseTime" class="text-2xl font-bold text-primary-600">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Metrics Table -->
+                    <div class="mt-6">
+                        <h3 class="text-lg font-medium text-gray-700 mb-3">Process Details</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">PID</th>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Waiting Time</th>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Turnaround Time</th>
+                                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Response Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="metricsTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Metrics rows will be added here dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Algorithm Recommendation -->
+                    <div id="recommendationContainer" class="mt-6 p-4 bg-blue-50 rounded-md hidden">
+                        <h3 class="text-lg font-medium text-blue-700 mb-2">Algorithm Recommendation</h3>
+                        <p id="recommendationText" class="text-blue-600"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+</body>
+</html> 
